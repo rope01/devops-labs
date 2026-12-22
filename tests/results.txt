@@ -1,0 +1,33 @@
+Отдельный локальный стенд · API и Nginx
+Python 3.12.16
+postgres (PostgreSQL) 16.2
+nginx version: nginx/1.26.3
+
+$ python -m unittest discover -s tests -v
+test_backend_header (test_api.ProjectsAPI.test_backend_header) ... ok
+test_empty_list (test_api.ProjectsAPI.test_empty_list) ... ok
+test_invalid_projects_are_not_saved (test_api.ProjectsAPI.test_invalid_projects_are_not_saved) ... ok
+test_save_and_list_newest_first (test_api.ProjectsAPI.test_save_and_list_newest_first) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.066s
+
+OK
+
+$ python lab1/verify.py
+nginx: the configuration file /tmp/depresshub-za9fqsir/nginx.conf syntax is ok
+nginx: configuration file /tmp/depresshub-za9fqsir/nginx.conf test is successful
+PASS 301 HTTPS
+PASS depresshub.local/ HTTP 200
+PASS hope.local/ HTTP 200
+PASS depresshub.local/docs/ HTTP 200
+PASS depresshub.local/admin/ HTTP 401
+PASS depresshub.local/missing HTTP 404
+PASS Basic Auth HTTP 200
+HTTP 200: backend-1 backend-2 backend-1 backend-2 backend-1 backend-2
+PASS Балансировка
+HTTP 200: backend-1 backend-1 backend-1 backend-1 backend-1
+PASS Отказ backend-2
+HTTP 200: backend-1 backend-1 backend-2 backend-1
+PASS Восстановление
+PASS Лимит запросов: 18/24 HTTP 429

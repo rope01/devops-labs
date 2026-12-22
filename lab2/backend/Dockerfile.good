@@ -1,0 +1,23 @@
+FROM python:3.14.11-slim AS builder
+
+WORKDIR /app
+COPY requirements.txt .
+RUN python -m venv /opt/venv
+RUN /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+
+FROM python:3.14.11-slim
+
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+RUN useradd -m appuser
+WORKDIR /app
+COPY app.py .
+
+USER appuser
+EXPOSE 5000
+
+HEALTHCHECK --interval=10s --timeout=5s \
+CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/projects')"
+
+CMD ["python", "app.py"]

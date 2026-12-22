@@ -1,0 +1,231 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DepressHub</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        background: #0d1117;
+        color: #c9d1d9;
+        font-family: -apple-system, Arial, sans-serif;
+    }
+    header {
+        background: #161b22;
+        border-bottom: 1px solid #30363d;
+        padding: 20px 6%;
+        font-size: 24px;
+        font-weight: bold;
+        color: white;
+    }
+    main {
+        max-width: 1000px;
+        margin: 45px auto;
+        padding: 20px;
+    }
+    h1 { color: #f0f6fc; }
+    .muted { color: #8b949e; }
+    .panel {
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 8px;
+        padding: 24px;
+        margin: 24px 0;
+    }
+    input, textarea, select {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        margin: 12px 0;
+        background: #0d1117;
+        color: #c9d1d9;
+        border: 1px solid #30363d;
+        border-radius: 6px;
+        font: inherit;
+    }
+    textarea { resize: vertical; }
+    button {
+        background: #238636;
+        color: white;
+        border: 1px solid #2ea043;
+        padding: 12px 20px;
+        border-radius: 6px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    button:hover { background: #2ea043; }
+    .stats {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+    .stat {
+        flex: 1;
+        min-width: 140px;
+        border: 1px solid #30363d;
+        border-radius: 8px;
+        padding: 20px;
+    }
+    .number {
+        font-size: 32px;
+        font-weight: bold;
+        color: #f0f6fc;
+    }
+    .repo {
+        border: 1px solid #30363d;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 12px 0;
+        overflow-wrap: anywhere;
+    }
+    .repo h3 {
+        color: #58a6ff;
+        margin-top: 0;
+    }
+    .badge {
+        display: inline-block;
+        border: 1px solid #484f58;
+        border-radius: 20px;
+        padding: 4px 10px;
+        font-size: 12px;
+        color: #f0883e;
+    }
+    footer {
+        text-align: center;
+        color: #8b949e;
+        padding: 30px;
+    }
+    #error { color: #f85149; }
+</style>
+</head>
+<body>
+
+<header>◉ DepressHub</header>
+
+<main>
+    <h1>Кладбище твоего потенциала</h1>
+    <p class="muted">
+        Build. Commit. Give up.
+    </p>
+
+    <div class="stats">
+        <div class="stat">
+            <div class="number" id="count">0</div>
+            Заброшено проектов
+        </div>
+        <div class="stat">
+            <div class="number">0%</div>
+            Вероятность релиза
+        </div>
+        <div class="stat">
+            <div class="number">∞</div>
+            Технический долг
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>New abandoned repository</h2>
+
+        <input id="name"
+               placeholder="Название проекта">
+
+        <textarea id="reason" rows="3"
+                  placeholder="На каком этапе все пошло не так?"></textarea>
+
+        <select id="status">
+            <option>Заброшен</option>
+            <option>Потерян смысл</option>
+            <option>Никогда не будет закончен</option>
+            <option>Работает, но лучше не трогать</option>
+            <option>Последний коммит — крик о помощи</option>
+        </select>
+
+        <button onclick="save()">Похоронить проект</button>
+        <p id="error"></p>
+    </div>
+
+    <h2>Abandoned repositories</h2>
+    <div id="repos"></div>
+</main>
+
+<footer>
+    © DepressHub — No contributions, no expectations.
+</footer>
+
+<script>
+    async function load() {
+        try {
+            const response = await fetch('/api/projects');
+            if (!response.ok) throw new Error();
+
+            const data = await response.json();
+            document.getElementById('count').textContent = data.length;
+
+            const repos = document.getElementById('repos');
+            repos.replaceChildren();
+
+            data.forEach(project => {
+                const card = document.createElement('div');
+                card.className = 'repo';
+
+                const title = document.createElement('h3');
+                title.textContent = '📁 ' + project.name;
+
+                const reason = document.createElement('p');
+                reason.textContent = project.reason;
+
+                const status = document.createElement('span');
+                status.className = 'badge';
+                status.textContent = project.status;
+
+                card.append(title, reason, status);
+                repos.appendChild(card);
+            });
+        } catch {
+            document.getElementById('error').textContent =
+                'Даже кладбище не работает. Ошибка загрузки.';
+        }
+    }
+
+    async function save() {
+        const name = document.getElementById('name');
+        const reason = document.getElementById('reason');
+        const status = document.getElementById('status');
+        const error = document.getElementById('error');
+
+        error.textContent = '';
+
+        if (!name.value.trim() || !reason.value.trim()) {
+            error.textContent = 'У каждого провала должна быть история.';
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/projects', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    name: name.value,
+                    reason: reason.value,
+                    status: status.value
+                })
+            });
+
+            if (!response.ok) throw new Error();
+
+            name.value = '';
+            reason.value = '';
+            await load();
+        } catch {
+            error.textContent = 'Не удалось похоронить проект.';
+        }
+    }
+
+    load();
+</script>
+
+</body>
+</html>

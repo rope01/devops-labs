@@ -1,0 +1,51 @@
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - frontend_net
+
+  backend:
+    image: depresshub:good
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.good
+    environment:
+      DB_HOST: db
+      DB_NAME: excuses_db
+      DB_USER: excuses_user
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - frontend_net
+      - database_net
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: excuses_db
+      POSTGRES_USER: excuses_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "excuses_user", "-d", "excuses_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - database_net
+
+networks:
+  frontend_net:
+  database_net:
+    internal: true
+
+volumes:
+  pgdata:
